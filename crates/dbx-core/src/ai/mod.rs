@@ -4,6 +4,7 @@ pub mod agent_explain;
 pub mod agent_kv;
 pub mod agent_loop;
 pub mod agent_tools;
+pub mod excel_attachment;
 pub mod mcp_access;
 pub mod mcp_catalog;
 pub mod mcp_policy;

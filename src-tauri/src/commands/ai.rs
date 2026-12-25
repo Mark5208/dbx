@@ -584,6 +584,15 @@ pub async fn load_ai_runs(state: State<'_, Arc<AppState>>) -> Result<Vec<AiRun>,
     state.storage.load_ai_runs().await
 }
 
+#[tauri::command]
+pub async fn parse_ai_excel_attachment(
+    request: dbx_core::excel_attachment::AiExcelAttachmentParseRequest,
+) -> Result<dbx_core::excel_attachment::AiExcelAttachmentParse, String> {
+    tokio::task::spawn_blocking(move || dbx_core::excel_attachment::parse_ai_excel_attachment(&request))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};

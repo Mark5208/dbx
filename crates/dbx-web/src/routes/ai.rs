@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Multipart, Path, State};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::Json;
 use futures::stream::Stream;
@@ -623,6 +623,50 @@ pub async fn ai_agent_stream(
     };
 
     Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
+}
+
+pub async fn parse_ai_excel_attachment(
+    mut multipart: Multipart,
+) -> Result<Json<dbx_core::excel_attachment::AiExcelAttachmentParse>, AppError> {
+    let mut name = String::from("attachment.xlsx");
+    let mut bytes: Option<Vec<u8>> = None;
+    let mut max_chars = 12_000usize;
+
+    while let Some(field) = multipart.next_field().await.map_err(|error| AppError::from(error.to_string()))? {
+        let field_name = field.name().unwrap_or_default().to_string();
+        match field_name.as_str() {
+            "file" => {
+                if let Some(file_name) = field.file_name().filter(|value| !value.is_empty()) {
+                    name = file_name.to_string();
+                }
+                let data = field.bytes().await.map_err(|error| AppError::from(error.to_string()))?;
+                if data.len() as u64 > dbx_core::excel_attachment::AI_EXCEL_ATTACHMENT_MAX_BYTES {
+                    return Err(AppError::from("Excel attachments must be 20 MB or smaller".to_string()));
+                }
+                bytes = Some(data.to_vec());
+            }
+            "name" => {
+                name = field.text().await.map_err(|error| AppError::from(error.to_string()))?;
+            }
+            "maxChars" => {
+                let value = field.text().await.map_err(|error| AppError::from(error.to_string()))?;
+                max_chars = value
+                    .parse::<usize>()
+                    .unwrap_or(12_000)
+                    .clamp(1, dbx_core::excel_attachment::AI_EXCEL_ATTACHMENT_MAX_CHARS);
+            }
+            _ => {}
+        }
+    }
+
+    let bytes = bytes.ok_or_else(|| AppError::from("Excel attachment is missing file data".to_string()))?;
+    let parsed = tokio::task::spawn_blocking(move || {
+        dbx_core::excel_attachment::parse_ai_excel_attachment_bytes(&name, &bytes, max_chars)
+    })
+    .await
+    .map_err(|error| AppError::from(error.to_string()))?
+    .map_err(AppError::from)?;
+    Ok(Json(parsed))
 }
 
 #[cfg(test)]

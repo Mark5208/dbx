@@ -3,12 +3,17 @@ import {
   AI_IMAGE_ATTACHMENT_MAX_TOTAL_BYTES,
   AI_SELECTION_CONTEXT_MAX_CHARS,
   AI_SELECTION_CONTEXT_MAX_COUNT,
+  AI_ATTACHMENT_ACCEPT,
+  AI_EXCEL_ATTACHMENT_EXTENSIONS,
+  AI_EXCEL_ATTACHMENT_MAX_BYTES,
   AI_TEXT_ATTACHMENT_EXTENSIONS,
   AI_TEXT_ATTACHMENT_MAX_BYTES,
   AI_TEXT_ATTACHMENT_MAX_CHARS,
   AI_TEXT_ATTACHMENT_MAX_COUNT,
   AI_TEXT_ATTACHMENT_MAX_TOTAL_CHARS,
   attachmentExtension,
+  isExcelAttachmentName,
+  isTextAttachmentKind,
   buildAiModelInstruction,
   cloneTextAttachmentForEdit,
   createSelectionContext,
@@ -34,6 +39,22 @@ describe("AI attachment policy", () => {
     expect(attachmentExtension("report.SQL")).toBe("sql");
     expect(attachmentExtension("schema.v2.sql")).toBe("sql");
     expect(AI_TEXT_ATTACHMENT_EXTENSIONS.has("exe")).toBe(false);
+  });
+
+  it("accepts Excel workbooks without treating them as text attachments", () => {
+    expect(AI_EXCEL_ATTACHMENT_EXTENSIONS.has("xlsx")).toBe(true);
+    expect(AI_EXCEL_ATTACHMENT_EXTENSIONS.has("xls")).toBe(true);
+    expect(AI_EXCEL_ATTACHMENT_EXTENSIONS.has("xlsm")).toBe(false);
+    expect(AI_TEXT_ATTACHMENT_EXTENSIONS.has("xlsx")).toBe(false);
+    expect(isExcelAttachmentName("Report.XLSX")).toBe(true);
+    expect(isExcelAttachmentName("legacy.xls")).toBe(true);
+    expect(isExcelAttachmentName("notes.csv")).toBe(false);
+    expect(AI_ATTACHMENT_ACCEPT).toContain(".xlsx");
+    expect(AI_ATTACHMENT_ACCEPT).toContain(".xls");
+    expect(AI_ATTACHMENT_ACCEPT).toContain(".csv");
+    expect(AI_EXCEL_ATTACHMENT_MAX_BYTES).toBe(20 * 1024 * 1024);
+    expect(isTextAttachmentKind({ kind: "excel" })).toBe(false);
+    expect(isTextAttachmentKind({ encoding: "auto", effectiveEncoding: "utf8" })).toBe(true);
   });
 
   it("builds model instructions without attachment metadata", () => {

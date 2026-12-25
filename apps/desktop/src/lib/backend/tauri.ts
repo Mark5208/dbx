@@ -944,6 +944,29 @@ export async function loadAiProviderConfigs(): Promise<Record<string, AiConfig>>
   return invoke("load_ai_provider_configs");
 }
 
+export interface AiExcelAttachmentImage {
+  name: string;
+  mediaType: string;
+  data: string;
+  sizeBytes: number;
+}
+
+export interface AiExcelAttachmentParse {
+  name: string;
+  content: string;
+  truncated: boolean;
+  sizeBytes: number;
+  sheetNames: string[];
+  hasPictures: boolean;
+  pictureCount: number;
+  hasCharts: boolean;
+  images: AiExcelAttachmentImage[];
+}
+
+export async function parseAiExcelAttachment(request: { name: string; path?: string; bytes?: number[]; maxChars: number }): Promise<AiExcelAttachmentParse> {
+  return invoke("parse_ai_excel_attachment", { request });
+}
+
 export async function aiTestConnection(config: AiConfig): Promise<AiTestConnectionResult> {
   return invoke("ai_test_connection", { config });
 }

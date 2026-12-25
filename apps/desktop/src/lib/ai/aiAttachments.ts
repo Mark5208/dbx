@@ -26,6 +26,9 @@ export const AI_SELECTION_CONTEXT_MAX_COUNT = 8;
 export const AI_SELECTION_CONTEXT_MAX_TOTAL_CHARS = 32_000;
 
 export const AI_TEXT_ATTACHMENT_EXTENSIONS = new Set(["csv", "md", "markdown", "txt", "text", "json", "yaml", "yml", "xml", "log", "tsv", "sql"]);
+export const AI_EXCEL_ATTACHMENT_EXTENSIONS = new Set(["xls", "xlsx"]);
+export const AI_EXCEL_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
+export const AI_EXCEL_IMAGE_CELL_MARKER = "[image]";
 export const AI_IMAGE_ATTACHMENT_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 export const AI_IMAGE_ATTACHMENT_TYPES_BY_EXTENSION: Record<string, string> = {
   png: "image/png",
@@ -59,6 +62,14 @@ export function buildAiModelInstruction(input: AiModelInstructionInput): string 
 
 export function attachmentExtension(name: string): string {
   return name.split(".").pop()?.toLowerCase() || "";
+}
+
+export function isExcelAttachmentName(name: string): boolean {
+  return AI_EXCEL_ATTACHMENT_EXTENSIONS.has(attachmentExtension(name));
+}
+
+export function isTextAttachmentKind(attachment: Pick<AiCsvFileContext, "kind" | "encoding" | "effectiveEncoding">): boolean {
+  return attachment.kind !== "excel";
 }
 
 export function imageAttachmentMediaType(file: Pick<File, "name" | "type">): string | undefined {
@@ -266,4 +277,4 @@ export function physicalDropPositionInsideRect(position: DropPosition | undefine
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 }
 
-export const AI_ATTACHMENT_ACCEPT = [...Array.from(AI_IMAGE_ATTACHMENT_TYPES), ...Array.from(AI_TEXT_ATTACHMENT_EXTENSIONS, (ext) => `.${ext}`)].join(",");
+export const AI_ATTACHMENT_ACCEPT = [...Array.from(AI_IMAGE_ATTACHMENT_TYPES), ...Array.from(AI_TEXT_ATTACHMENT_EXTENSIONS, (ext) => `.${ext}`), ...Array.from(AI_EXCEL_ATTACHMENT_EXTENSIONS, (ext) => `.${ext}`)].join(",");
